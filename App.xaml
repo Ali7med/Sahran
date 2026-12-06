@@ -1,0 +1,430 @@
+<Application x:Class="Sahran.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Sahran.Controls"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+
+        <!-- Layout: one narrow column of night glass. The lamp dial is the only bright object;
+             everything around it is quiet ink on acrylic, so its state reads from across the room. -->
+
+        <!-- ===== Color tokens ===== -->
+        <Color x:Key="NightColor">#0D0F22</Color>
+        <Color x:Key="InkColor">#ECEAF7</Color>
+        <Color x:Key="InkDimColor">#9799BF</Color>
+        <Color x:Key="LampColor">#FFB547</Color>
+        <Color x:Key="EmberColor">#F2873A</Color>
+        <Color x:Key="AlertColor">#FF8F8F</Color>
+
+        <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}"/>
+        <SolidColorBrush x:Key="InkDimBrush" Color="{StaticResource InkDimColor}"/>
+        <SolidColorBrush x:Key="InkFaintBrush" Color="#6B6D93"/>
+        <SolidColorBrush x:Key="LampBrush" Color="{StaticResource LampColor}"/>
+        <SolidColorBrush x:Key="AlertBrush" Color="{StaticResource AlertColor}"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#1CFFFFFF"/>
+        <SolidColorBrush x:Key="GlassBrush" Color="#0CFFFFFF"/>
+        <SolidColorBrush x:Key="GlassHoverBrush" Color="#16FFFFFF"/>
+        <SolidColorBrush x:Key="LampWashBrush" Color="#1FFFB547"/>
+        <SolidColorBrush x:Key="OnLampInkBrush" Color="#2B1A04"/>
+        <SolidColorBrush x:Key="OnLampInkSoftBrush" Color="#A62B1A04"/>
+        <SolidColorBrush x:Key="TickBrush" Color="#2EFFFFFF"/>
+        <SolidColorBrush x:Key="TickLitBrush" Color="#B3FFB547"/>
+
+        <!-- Tint laid over the acrylic; NightSolidBrush replaces it where acrylic isn't available. -->
+        <LinearGradientBrush x:Key="NightTintBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#9E0F1128" Offset="0"/>
+            <GradientStop Color="#D60A0B1A" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="NightSolidBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF171A3C" Offset="0"/>
+            <GradientStop Color="#FF0A0B1A" Offset="1"/>
+        </LinearGradientBrush>
+
+        <RadialGradientBrush x:Key="AmbientBrush">
+            <GradientStop Color="#40FFB547" Offset="0"/>
+            <GradientStop Color="#14F2873A" Offset="0.45"/>
+            <GradientStop Color="#00F2873A" Offset="1"/>
+        </RadialGradientBrush>
+
+        <RadialGradientBrush x:Key="LampOnFill" GradientOrigin="0.38,0.32" Center="0.5,0.5" RadiusX="0.62" RadiusY="0.62">
+            <GradientStop Color="#FFE7A8" Offset="0"/>
+            <GradientStop Color="{StaticResource LampColor}" Offset="0.55"/>
+            <GradientStop Color="{StaticResource EmberColor}" Offset="1"/>
+        </RadialGradientBrush>
+        <!-- Last minute before the end action: the lamp turns to a warning glow. -->
+        <RadialGradientBrush x:Key="LampWarnFill" GradientOrigin="0.38,0.32" Center="0.5,0.5" RadiusX="0.62" RadiusY="0.62">
+            <GradientStop Color="#FFC9B8" Offset="0"/>
+            <GradientStop Color="{StaticResource AlertColor}" Offset="0.55"/>
+            <GradientStop Color="#E0584F" Offset="1"/>
+        </RadialGradientBrush>
+        <RadialGradientBrush x:Key="LampOffFill" GradientOrigin="0.38,0.32" Center="0.5,0.5" RadiusX="0.62" RadiusY="0.62">
+            <GradientStop Color="#2C305C" Offset="0"/>
+            <GradientStop Color="#171A36" Offset="1"/>
+        </RadialGradientBrush>
+
+        <!-- ===== Type tokens ===== -->
+        <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
+        <FontFamily x:Key="DigitFont">Bahnschrift, Segoe UI</FontFamily>
+        <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- Crescent moon: the app's mark, in the title bar, the lamp and the tray. -->
+        <CombinedGeometry x:Key="MoonGeometry" GeometryCombineMode="Exclude">
+            <CombinedGeometry.Geometry1>
+                <EllipseGeometry Center="12,12" RadiusX="10" RadiusY="10"/>
+            </CombinedGeometry.Geometry1>
+            <CombinedGeometry.Geometry2>
+                <EllipseGeometry Center="16.8,8.6" RadiusX="8.6" RadiusY="8.6"/>
+            </CombinedGeometry.Geometry2>
+        </CombinedGeometry>
+
+        <!-- ===== Text styles ===== -->
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource InkDimBrush}"/>
+        </Style>
+        <Style x:Key="GuardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        </Style>
+        <Style x:Key="GuardHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{StaticResource InkDimBrush}"/>
+        </Style>
+
+        <!-- ===== Controls ===== -->
+        <Style x:Key="RoundFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Ellipse Margin="-5" Stroke="{StaticResource LampBrush}" StrokeThickness="2" StrokeDashArray="2 2"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LampButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource RoundFocus}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                            <ContentPresenter/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.97" ScaleY="0.97"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource InkDimBrush}"/>
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GlassHoverBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C42B1C"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource LampBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="10" Padding="10,3"
+                                BorderBrush="Transparent" BorderThickness="1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource LampWashBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Secondary action: a quiet glass pill -->
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="Background" Value="{StaticResource GlassBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="17" Padding="16,7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GlassHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Opacity" Value="0.8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Duration chip -->
+        <Style x:Key="Chip" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Background" Value="{StaticResource GlassBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="17">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GlassHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{StaticResource LampWashBrush}"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                    <Setter Property="Foreground" Value="{StaticResource LampBrush}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SmallChip" TargetType="RadioButton" BasedOn="{StaticResource Chip}">
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.4"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="GlassTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource DigitFont}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource LampBrush}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource LampBrush}"/>
+            <Setter Property="Background" Value="{StaticResource GlassBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource GlassHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Row in the tray menu: icon, a clear title and a one-line explanation -->
+        <Style x:Key="MenuItemButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="10" Padding="10,9">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource GlassHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource LampWashBrush}"/>
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Row" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MenuDangerButton" TargetType="Button" BasedOn="{StaticResource MenuItemButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource AlertBrush}"/>
+                </Trigger>
+                <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource AlertBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MenuIcon" TargetType="Path">
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+            <Setter Property="StrokeThickness" Value="1.7"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+        </Style>
+
+        <!-- Guard row: the whole row is the switch -->
+        <Style x:Key="GuardToggle" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="10" Padding="14,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <Border x:Name="Track" Grid.Column="1" Width="42" Height="24" CornerRadius="12"
+                                        VerticalAlignment="Center" BorderThickness="1"
+                                        Background="#12FFFFFF" BorderBrush="#38FFFFFF">
+                                    <Ellipse x:Name="Knob" Width="16" Height="16" Margin="3,0,0,0"
+                                             HorizontalAlignment="Left" Fill="{StaticResource InkDimBrush}">
+                                        <Ellipse.RenderTransform>
+                                            <TranslateTransform x:Name="KnobShift"/>
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#08FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="controls:FocusVisual.IsVisible" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource LampWashBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource LampBrush}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource LampBrush}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{StaticResource OnLampInkBrush}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X"
+                                                             To="18" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="KnobShift" Storyboard.TargetProperty="X"
+                                                             To="0" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Application.Resources>
+</Application>
