@@ -1,100 +1,86 @@
-# سهران · Sahran
+# Sahran · سهران
 
-<div dir="rtl">
+**English** | [العربية](README.ar.md)
 
-يُبقي حاسوب Windows مستيقظاً للمدة التي تحددها. تطبيق WPF بواجهة عربية بتصميم زجاجي.
-
-</div>
-
-Keep your Windows PC awake on a timer, with separate sleep and hibernate guards, shutdown blocking, and a screen blackout that doesn't put the PC to sleep. An Arabic (RTL) glass-style WPF app.
+Keep your Windows PC awake for as long as you choose. Sahran is a WPF app with an Arabic (right-to-left) glass-style interface. It has separate sleep and hibernate guards, shutdown blocking, an end-of-timer action, and a screen blackout that doesn't put the PC to sleep.
 
 <p align="center">
   <img src="docs/screenshot.png" alt="Sahran main window" width="360">
 </p>
 
----
+## Features
 
-<div dir="rtl">
+- **Timer:** presets from 15 minutes to 8 hours, or no limit. You can also type a duration (`1:30`, `90`, `1.5`) or a finish time (`11:30 PM`, `23:30`). One click extends by 15 minutes.
+- **Separate guards, each with its own switch:**
+  - Block sleep
+  - Block hibernate
+  - Keep the display on
+  - Block shutdown and restart
+  - Ignore the laptop lid and power buttons
+- **When the timer ends:** do nothing, sleep, hibernate, shut down, or restart. A one-minute warning comes first, and you can cancel or extend.
+- **Screen off now:** darkens the screen and keeps the PC running (see below).
+- **Tray icon** with a glass menu: status, start or stop, screen off, open window, close.
+- **Single instance:** launching it a second time brings the open window forward.
 
-## المزايا
+## How it works
 
-- **مؤقت:** مدد جاهزة (15 دقيقة حتى 8 ساعات أو بلا حد)، أو تكتب مدة (`1:30` أو `90` أو `1.5`) أو ساعة انتهاء (`11:30 م` أو `23:30`). تمديد 15 دقيقة بضغطة.
-- **حماية منفصلة، كل واحدة بمفتاح:**
-  - منع السكون
-  - منع السبات (Hibernate)
-  - إبقاء الشاشة مضاءة
-  - حجب الإطفاء وإعادة التشغيل
-  - تجاهل غطاء اللابتوب وأزرار الطاقة
-- **عند انتهاء المدة:** لا شيء، أو سكون، أو سبات، أو إطفاء، أو إعادة تشغيل. قبل التنفيذ بدقيقة ينذرك التطبيق وتگدر تلغي أو تمدد.
-- **إطفاء الشاشة الآن:** يعتّم الشاشة ويبقي الحاسوب شغالاً (التفاصيل أدناه).
-- **أيقونة بجانب الساعة** بقائمة زجاجية: الحالة، بدء وإيقاف السهر، إطفاء الشاشة، فتح النافذة، إغلاق.
-- **نافذة واحدة فقط:** تشغيل ثانٍ يُظهر النافذة المفتوحة.
-
-## كيف يعمل
-
-| الميزة | الطريقة |
+| Feature | Method |
 | --- | --- |
-| منع السكون وإبقاء الشاشة | `SetThreadExecutionState` مع طلب طاقة باسم (`PowerCreateRequest`) يظهر في `powercfg /requests` |
-| منع السبات | يضبط "Hibernate after" في خطة الطاقة على "Never" طوال السهر |
-| تجاهل الغطاء والأزرار | يضبط إجراءات الغطاء وزر الطاقة وزر السكون على "لا شيء" في خطة الطاقة |
-| حجب الإطفاء | `ShutdownBlockReasonCreate` مع رفض `WM_QUERYENDSESSION` |
-| إطفاء الشاشة | انظر القسم التالي |
+| Block sleep, keep display on | `SetThreadExecutionState` plus a named power request (`PowerCreateRequest`) that shows up in `powercfg /requests` |
+| Block hibernate | Sets "Hibernate after" in the power plan to "Never" while Sahran is awake |
+| Ignore lid and buttons | Sets the lid, power button and sleep button actions to "Do nothing" in the power plan |
+| Block shutdown | `ShutdownBlockReasonCreate` and refusing `WM_QUERYENDSESSION` |
+| Screen off | See the next section |
 
-أي تعديل على خطة الطاقة يُحفظ أصله في `%LOCALAPPDATA%\Sahran\` قبل التغيير، ويُرجَّع عند الإيقاف أو الخروج، وعند التشغيل التالي إذا أُغلق التطبيق فجأة.
+Any change to the power plan is saved to `%LOCALAPPDATA%\Sahran\` before it is made. It is restored when you stop, when you exit, and on the next start if the app was killed.
 
-## إطفاء الشاشة على أجهزة Modern Standby
+## Screen off on Modern Standby laptops
 
-على لابتوبات Modern Standby (S0 low power idle) إطفاء الشاشة نفسه هو الدخول في السكون، ويسجله Windows بالحدث `Kernel-Power 506` والسبب `SC_MONITORPOWER`. لذلك لا يمكن لأي برنامج إطفاء الشاشة هناك بدون سكون.
+On Modern Standby (S0 low power idle) laptops, turning the display off *is* the sleep transition. Windows logs it as `Kernel-Power` event 506 with the reason `SC_MONITORPOWER`. No program can turn the screen off there without the PC sleeping.
 
-يكتشف سهران هذه الأجهزة، ويستبدل الإطفاء بتعتيم: نافذة سوداء فوق كل شاشة، والسطوع إلى 0، مع إبقاء الجهاز مستيقظاً. أول حركة ماوس أو ضغطة مفتاح تُنهيه وتعيد السطوع الأصلي. على الأجهزة الأخرى يُستعمل إطفاء الشاشة الحقيقي.
+Sahran detects these machines and darkens the screen instead: a black window over each monitor, brightness set to 0, and the PC held awake. The first mouse movement or key press ends it and restores your original brightness. On other machines it uses a real display-off.
 
-التعتيم لا يُطفئ لوحة العرض فعلياً. يوفّر معظم طاقة الإضاءة الخلفية وليس كلها، وعلى الشاشات الخارجية يخفي المحتوى فقط.
+The blackout doesn't switch the panel off. It saves most of the backlight power, not all of it, and on external monitors it only hides the content.
 
-## حدود لا يستطيع أي تطبيق تجاوزها
+## Limits no app can get around
 
-- السكون أو السبات الذي تطلبه بنفسك من قائمة ابدأ لا يمكن منعه.
-- الإطفاء العادي يظهر معه تأكيد من Windows وخيار "إيقاف التشغيل على أي حال". الإطفاء الإجباري (تحديثات إجبارية، ضغطة طويلة على زر الطاقة) لا يُحجب.
-- تعديل أزرار الطاقة والسبات قد يحتاج صلاحيات مسؤول على بعض الأجهزة. إذا رفض Windows يرجع المفتاح إلى الإيقاف ويكتب التطبيق السبب.
+- A sleep or hibernate you request yourself from the Start menu can't be blocked.
+- A normal shutdown shows a confirmation with "Shut down anyway". Forced shutdowns (mandatory updates, holding the power button) are not blocked.
+- Changing the power buttons or the hibernate setting may need administrator rights on some machines. If Windows refuses, the switch goes back off and the app says why.
 
-## البناء والتشغيل
+## Build and run
 
-المتطلبات: Windows 10 أو 11 (الزجاج الكامل يحتاج Windows 11 إصدار 22H2 أو أحدث) و[.NET 10 SDK](https://dotnet.microsoft.com/download).
-
-</div>
+Requirements: Windows 10 or 11 (the full glass effect needs Windows 11 22H2 or later) and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-# تشغيل
+# run
 dotnet run --project Sahran.csproj -c Release
 
-# ملف exe واحد لا يحتاج تنصيب .NET
+# one self-contained exe, no .NET install needed
 dotnet publish Sahran.csproj -c Release -r win-x64 --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
   -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/Sahran
 ```
 
-<div dir="rtl">
+> The exe is unsigned. Machines with **Smart App Control** turned on may refuse to run it, and SmartScreen may show "Windows protected your PC" on first launch. The lasting fix is signing it with a code-signing certificate.
 
-> الملف غير موقّع. على الأجهزة المفعّل عليها **Smart App Control** قد يُمنع التشغيل، والحل الدائم هو التوقيع بشهادة Code Signing. وقد تظهر شاشة SmartScreen ("Windows protected your PC") عند أول تشغيل.
+## Files and data
 
-## الملفات والبيانات
+- Settings: `%LOCALAPPDATA%\Sahran\settings.json`
+- Temporary backups of power-plan values, deleted once restored: `power-buttons.json`, `power-hibernate.json`, `power-brightness.json`
 
-- الإعدادات: `%LOCALAPPDATA%\Sahran\settings.json`
-- نسخ احتياطية مؤقتة لإعدادات الطاقة (تُحذف بعد الإرجاع): `power-buttons.json` و`power-hibernate.json` و`power-brightness.json`
+## Code layout
 
-## هيكل الكود
-
-| المسار | المحتوى |
+| Path | Contents |
 | --- | --- |
-| `MainWindow.xaml(.cs)` | النافذة الرئيسية والمؤقت وربط الحماية |
-| `TrayMenu.xaml(.cs)` | قائمة الأيقونة |
-| `Services/PowerGuard.cs` | طلبات الطاقة لمنع السكون والشاشة |
-| `Services/PowerPlanOverride.cs` | تعديل خطة الطاقة مؤقتاً مع حفظ الأصل وإرجاعه |
-| `Services/ScreenBlackout.cs` | تعتيم الشاشة وخفض السطوع |
-| `Services/DisplayPower.cs` | إطفاء الشاشة الحقيقي واكتشاف Modern Standby |
-| `Services/EndAction.cs` | إجراء نهاية المدة |
-| `Services/TimeInput.cs` | قراءة المدة وساعة الانتهاء المكتوبة |
-| `Controls/AirLayer.cs` | الهواء المتحرك بالخلفية |
-| `Controls/FocusVisual.cs` | إظهار علامة التركيز مع الكيبورد فقط |
-| `Native/` | استدعاءات Win32 وخلفية Acrylic |
-
-</div>
+| `MainWindow.xaml(.cs)` | Main window, timer, wiring of the guards |
+| `TrayMenu.xaml(.cs)` | Tray icon menu |
+| `Services/PowerGuard.cs` | Power requests for sleep and display |
+| `Services/PowerPlanOverride.cs` | Temporary power-plan changes with save and restore |
+| `Services/ScreenBlackout.cs` | Screen blackout and brightness |
+| `Services/DisplayPower.cs` | Real display-off and Modern Standby detection |
+| `Services/EndAction.cs` | Action at the end of the timer |
+| `Services/TimeInput.cs` | Parsing the typed duration or finish time |
+| `Controls/AirLayer.cs` | Moving air in the background |
+| `Controls/FocusVisual.cs` | Focus highlight for keyboard navigation only |
+| `Native/` | Win32 calls and the acrylic backdrop |
